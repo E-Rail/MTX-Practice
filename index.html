@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Neon Rhythm · 节奏大师</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <!-- ===== 大厅页面 ===== -->
+    <div id="lobby" class="view active">
+        <div class="lobby-bg">
+            <div class="floating-note n1">♪</div>
+            <div class="floating-note n2">♫</div>
+            <div class="floating-note n3">♩</div>
+            <div class="floating-note n4">♬</div>
+            <div class="floating-note n5">♪</div>
+            <div class="floating-note n6">♭</div>
+        </div>
+        <div class="lobby-content">
+            <h1 class="game-title">NEON RHYTHM</h1>
+            <p class="game-subtitle">霓虹节奏 · 简化版节奏大师</p>
+
+            <div class="overall-progress">
+                <div class="progress-header">
+                    <span class="progress-label">游戏总进度</span>
+                    <span class="progress-text" id="progressText">0 / 5</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="overallProgress"></div>
+                </div>
+            </div>
+
+            <div class="levels-grid" id="levelsGrid"></div>
+
+            <div class="instructions">
+                <h3>玩法说明</h3>
+                <p>音符下落到判定线时，按下对应按键或点击对应轨道</p>
+                <div class="key-hints">
+                    <span class="key-hint" style="--c:var(--neon-cyan)">D</span>
+                    <span class="key-hint" style="--c:var(--neon-magenta)">F</span>
+                    <span class="key-hint" style="--c:var(--neon-yellow)">J</span>
+                    <span class="key-hint" style="--c:var(--neon-green)">K</span>
+                </div>
+                <p class="tip">Perfect / Great 命中率达到 <b>2/3</b> 即可解锁下一关</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== 游戏页面 ===== -->
+    <div id="game" class="view">
+        <div class="game-top-bar">
+            <button class="btn-back" id="btnBack">← 退出</button>
+            <div class="game-hud">
+                <div class="hud-item"><span class="hud-label">分数</span><span class="hud-value" id="score">0</span></div>
+                <div class="hud-item"><span class="hud-label">连击</span><span class="hud-value combo-value" id="combo">0</span></div>
+                <div class="hud-item"><span class="hud-label">命中率</span><span class="hud-value" id="accuracy">100%</span></div>
+            </div>
+            <div class="level-name-display" id="levelNameDisplay"></div>
+        </div>
+        <div class="game-stage">
+            <canvas id="gameCanvas" width="440" height="640"></canvas>
+            <div class="countdown-overlay" id="countdownOverlay"></div>
+        </div>
+        <div class="game-bottom-bar">
+            <div class="lane-keys">
+                <span class="lane-key" data-lane="0" style="--c:var(--neon-cyan)">D</span>
+                <span class="lane-key" data-lane="1" style="--c:var(--neon-magenta)">F</span>
+                <span class="lane-key" data-lane="2" style="--c:var(--neon-yellow)">J</span>
+                <span class="lane-key" data-lane="3" style="--c:var(--neon-green)">K</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== 结果页面 ===== -->
+    <div id="results" class="view">
+        <div class="results-content">
+            <h2 id="resultsTitle">通关！</h2>
+            <div class="results-grade" id="resultsGrade">S</div>
+            <div class="results-stats">
+                <div class="stat-row"><span>分数</span><span id="finalScore">0</span></div>
+                <div class="stat-row"><span>最大连击</span><span id="finalCombo">0</span></div>
+                <div class="stat-row perfect"><span>Perfect</span><span id="finalPerfect">0</span></div>
+                <div class="stat-row great"><span>Great</span><span id="finalGreat">0</span></div>
+                <div class="stat-row good"><span>Good</span><span id="finalGood">0</span></div>
+                <div class="stat-row miss"><span>Miss</span><span id="finalMiss">0</span></div>
+                <div class="stat-row highlight"><span>命中率 (P+G+Gd)</span><span id="finalAccuracy">0%</span></div>
+            </div>
+            <div class="results-actions">
+                <button class="btn btn-secondary" id="btnRetry">重试</button>
+                <button class="btn btn-primary" id="btnNextLevel">下一关</button>
+                <button class="btn btn-secondary" id="btnBackToLobby">返回大厅</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 开发者模式按钮 -->
+    <button class="dev-mode-btn" id="btnDevMode" title="开发者模式：解锁全部关卡">DEV</button>
+
+    <script src="js/notes.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/levels.js"></script>
+    <script src="js/game.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
