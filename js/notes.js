@@ -1,5 +1,5 @@
 /**
- * notes.js — 音符频率表 & 工具函数
+ * notes.js — note data helpers for a continuous, lane-free playfield.
  */
 
 const NOTES = {
@@ -8,58 +8,65 @@ const NOTES = {
     'C4': 261.63, 'D4': 293.66, 'E4': 329.63, 'F4': 349.23, 'G4': 392.00, 'A4': 440.00, 'B4': 493.88,
     'C5': 523.25, 'D5': 587.33, 'E5': 659.25, 'F5': 698.46, 'G5': 783.99, 'A5': 880.00, 'B5': 987.77,
     'C6': 1046.50, 'D6': 1174.66, 'E6': 1318.51, 'F6': 1396.91, 'G6': 1567.98,
-    'C#4': 277.18, 'D#4': 311.13, 'F#4': 369.99, 'G#4': 415.30, 'A#4': 466.16,
-    'C#5': 554.37, 'D#5': 622.25, 'F#5': 739.99, 'G#5': 830.61, 'A#5': 932.33,
 };
 
-/** 将拍数转为秒 */
+const NOTE_TYPES = ['tap', 'hold', 'drag', 'flick'];
+
+const NOTE_TYPE_COLORS = {
+    tap: '#35bfff',
+    hold: '#63d7ff',
+    drag: '#ffd83d',
+    flick: '#ff72de',
+};
+
 function beatToTime(bpm, beat) {
     return (beat / bpm) * 60;
 }
 
 /**
- * 将旋律数据 [beat, lane, noteName] 转为完整的音符对象
- * @returns {{time, lane, freq, duration}}
+ * Convert [beat, position, pitch, duration?, type?, side?, speed?] rows.
+ * position is normalized across the judgment line: -0.46 is near the left
+ * edge, 0 is center, and 0.46 is near the right edge.
  */
 function buildMelody(bpm, raw) {
-    return raw.map(([beat, lane, noteName, dur]) => ({
-        time: beatToTime(bpm, beat),
-        lane: lane,
-        freq: NOTES[noteName],
-        duration: dur ? beatToTime(bpm, dur) : 0.35,
-    }));
+    return raw.map(([beat, position, noteName, durationBeats, type, side, speed]) => {
+        const duration = durationBeats ? beatToTime(bpm, durationBeats) : 0.35;
+        const note = {
+            time: beatToTime(bpm, beat),
+            position: Math.max(-0.46, Math.min(0.46, Number(position) || 0)),
+            freq: NOTES[noteName] || NOTES.C4,
+            duration,
+            type: NOTE_TYPES.includes(type) ? type : 'tap',
+            side: side === -1 ? -1 : 1,
+            speed: Math.max(0.75, Math.min(1.3, speed || 1)),
+        };
+        if (note.type === 'hold') note.endTime = note.time + duration;
+        return note;
+    });
 }
 
-/** 构建贝斯轨 [beat, noteName, dur] */
 function buildBass(bpm, raw) {
-    return raw.map(([beat, noteName, dur]) => ({
+    return raw.map(([beat, noteName, durationBeats]) => ({
         time: beatToTime(bpm, beat),
-        freq: NOTES[noteName],
-        duration: dur ? beatToTime(bpm, dur) : 0.5,
+        freq: NOTES[noteName] || NOTES.C2,
+        duration: durationBeats ? beatToTime(bpm, durationBeats) : 0.5,
     }));
 }
 
-/** 构建鼓点节拍数组 */
 function buildDrums(bpm, totalBeats, pattern) {
     const drums = [];
     const stepSize = 0.25;
     const steps = Math.ceil(totalBeats / stepSize);
-    for (let s = 0; s < steps; s++) {
-        const b = s * stepSize;
-        const mod = Math.round((b % 4) * 100) / 100; // 四舍五入避免浮点误差
-        if (pattern.kick.includes(mod)) {
-            drums.push({ time: beatToTime(bpm, b), type: 'kick' });
-        }
-        if (pattern.snare.includes(mod)) {
-            drums.push({ time: beatToTime(bpm, b), type: 'snare' });
-        }
-        if (pattern.hat && pattern.hat.includes(mod)) {
-            drums.push({ time: beatToTime(bpm, b), type: 'hat' });
-        }
+    for (let step = 0; step < steps; step++) {
+        const beat = step * stepSize;
+        const mod = Math.round((beat % 4) * 100) / 100;
+        if (pattern.kick.includes(mod)) drums.push({ time: beatToTime(bpm, beat), type: 'kick' });
+        if (pattern.snare.includes(mod)) drums.push({ time: beatToTime(bpm, beat), type: 'snare' });
+        if (pattern.hat && pattern.hat.includes(mod)) drums.push({ time: beatToTime(bpm, beat), type: 'hat' });
     }
     return drums;
 }
 
-/** 轨道颜色 */
-const LANE_COLORS = ['#00f0ff', '#ff3df0', '#ffee00', '#00ff88'];
-const LANE_COLORS_RGB = [[0,240,255], [255,61,240], [255,238,0], [0,255,136]];
+function lerp(a, b, t) {
+    return a + (b - a) * t;
+}

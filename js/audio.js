@@ -9,6 +9,22 @@ class AudioEngine {
         this.masterGain = null;
         this.compressor = null;
         this.initialized = false;
+        this.musicBuffer = null;
+        this.musicSource = null;
+        this.musicGain = null;
+        this.activeTrack = null;
+        this.activeMediaUrl = null;
+        this.activePlaybackRate = 1;
+        this.mediaElement = null;
+        this.mediaLoadedUrl = null;
+        this.mediaPrimed = false;
+        this.mediaStartTimer = null;
+        this.preferMediaElement = false;
+        this.bufferCache = new Map();
+        this.maxCachedBuffers = 2;
+        this.loadToken = 0;
+        this.loadController = null;
+        this.synthSources = new Set();
     }
 
     /** 初始化音频上下文（需在用户交互后调用） */
@@ -22,7 +38,7 @@ class AudioEngine {
         this.compressor.ratio.value = 4;
 
         this.masterGain = this.ctx.createGain();
-        this.masterGain.gain.value = 0.28;
+        this.masterGain.gain.value = 0.5;
 
         this.masterGain.connect(this.compressor);
         this.compressor.connect(this.ctx.destination);
@@ -31,10 +47,34 @@ class AudioEngine {
     }
 
     /** 恢复被浏览器挂起的音频上下文 */
-    resume() {
-        if (this.ctx && this.ctx.state === 'suspended') {
-            this.ctx.resume();
+    resume(timeoutMs = 1200) {
+        if (!this.initialized) this.init();
+        if (this.ctx && this.ctx.state !== 'running') {
+            // Some embedded browsers leave resume() pending when a synthetic
+            // activation is rejected. Keep the visual chart responsive while
+            // the real resume attempt remains in flight.
+            const attempt = this.ctx.resume()
+                .then(() => this.ctx.state === 'running')
+                .catch(() => false);
+            return Promise.race([
+                attempt,
+                new Promise(resolve => window.setTimeout(() => resolve(false), timeoutMs)),
+            ]);
         }
+        return Promise.resolve(Boolean(this.ctx && this.ctx.state === 'running'));
+    }
+
+    _trackSynthSource(source) {
+        this.synthSources.add(source);
+        source.addEventListener('ended', () => this.synthSources.delete(source), { once: true });
+        return source;
+    }
+
+    stopSynth() {
+        for (const source of this.synthSources) {
+            try { source.stop(); } catch (error) { /* already stopped */ }
+        }
+        this.synthSources.clear();
     }
 
     /**
@@ -57,6 +97,8 @@ class AudioEngine {
         const osc2 = this.ctx.createOscillator();
         osc2.type = 'sine';
         osc2.frequency.value = freq * 2;
+        this._trackSynthSource(osc);
+        this._trackSynthSource(osc2);
 
         const gain = this.ctx.createGain();
         const gain2 = this.ctx.createGain();
@@ -94,6 +136,7 @@ class AudioEngine {
         const t = Math.max(when, this.ctx.currentTime);
 
         const osc = this.ctx.createOscillator();
+        this._trackSynthSource(osc);
         osc.type = 'sawtooth';
         osc.frequency.value = freq;
 
@@ -122,6 +165,7 @@ class AudioEngine {
         const t = Math.max(when, this.ctx.currentTime);
 
         const osc = this.ctx.createOscillator();
+        this._trackSynthSource(osc);
         osc.type = 'sine';
         osc.frequency.setValueAtTime(140, t);
         osc.frequency.exponentialRampToValueAtTime(0.01, t + 0.12);
@@ -150,6 +194,7 @@ class AudioEngine {
         }
 
         const noise = this.ctx.createBufferSource();
+        this._trackSynthSource(noise);
         noise.buffer = buffer;
 
         const filter = this.ctx.createBiquadFilter();
@@ -181,6 +226,7 @@ class AudioEngine {
         }
 
         const noise = this.ctx.createBufferSource();
+        this._trackSynthSource(noise);
         noise.buffer = buffer;
 
         const filter = this.ctx.createBiquadFilter();
@@ -207,6 +253,7 @@ class AudioEngine {
         const freq = freqs[judgment] || 440;
 
         const osc = this.ctx.createOscillator();
+        this._trackSynthSource(osc);
         osc.type = 'sine';
         osc.frequency.value = freq;
 
@@ -227,44 +274,212 @@ class AudioEngine {
      * 异步加载音乐文件并解码为 AudioBuffer
      * @param {string} url 音乐文件 URL
      */
-    async loadMusic(url) {
-        try {
-            const response = await fetch(url);
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            const arrayBuffer = await response.arrayBuffer();
-            this.musicBuffer = await this.ctx.decodeAudioData(arrayBuffer);
-        } catch (e) {
-            console.warn('Failed to load music file:', url, e);
-            this.musicBuffer = null;
+    async loadMusic(candidates) {
+        const token = ++this.loadToken;
+        if (this.loadController) this.loadController.abort();
+        const controller = new AbortController();
+        this.loadController = controller;
+        const files = (Array.isArray(candidates) ? candidates : [candidates])
+            .filter(Boolean)
+            .map(item => typeof item === 'string' ? { src: item, label: item } : item);
+
+        this.musicBuffer = null;
+        this.activeTrack = null;
+        this.activeMediaUrl = null;
+
+        for (const file of files) {
+            try {
+                const embeddedSource = globalThis.EMBEDDED_AUDIO?.[file.src];
+                let buffer = this.bufferCache.get(file.src);
+                if (buffer) {
+                    this.bufferCache.delete(file.src);
+                    this.bufferCache.set(file.src, buffer);
+                }
+                if (!buffer) {
+                    const response = await fetch(embeddedSource || file.src, { signal: controller.signal });
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    const contentType = (response.headers.get('content-type') || '').toLowerCase();
+                    if (contentType.includes('text/html')) {
+                        throw new Error('Audio URL returned an HTML fallback');
+                    }
+                    const arrayBuffer = await response.arrayBuffer();
+                    const signature = new TextDecoder().decode(arrayBuffer.slice(0, 64)).trimStart().toLowerCase();
+                    if (signature.startsWith('<!doctype') || signature.startsWith('<html')) {
+                        throw new Error('Audio URL returned HTML data');
+                    }
+                    buffer = await this.ctx.decodeAudioData(arrayBuffer);
+                    if (token !== this.loadToken) return null;
+                    this.bufferCache.set(file.src, buffer);
+                    while (this.bufferCache.size > this.maxCachedBuffers) {
+                        const oldest = this.bufferCache.keys().next().value;
+                        this.bufferCache.delete(oldest);
+                    }
+                }
+                if (token !== this.loadToken) return null;
+                this.musicBuffer = buffer;
+                this.activeTrack = { ...file, isPreferred: Boolean(file.preferred) };
+                this.activeMediaUrl = embeddedSource || file.src;
+                this._prepareMediaSource(this.activeMediaUrl);
+                this.loadController = null;
+                return this.activeTrack;
+            } catch (error) {
+                if (error.name !== 'AbortError') {
+                    console.info(`Audio candidate unavailable: ${file.src}`, error.message || error);
+                }
+            }
         }
+
+        if (token === this.loadToken) {
+            this.musicBuffer = null;
+            this.activeTrack = null;
+            this.activeMediaUrl = null;
+            this.loadController = null;
+        }
+        return null;
+    }
+
+    /**
+     * Prime a normal media element inside the user's START gesture. This is a
+     * fallback for embedded preview browsers that keep Web Audio suspended.
+     */
+    _prepareMediaSource(source) {
+        if (!source || typeof Audio === 'undefined') return null;
+        const element = this.mediaElement || new Audio();
+        this.mediaElement = element;
+        element.preload = 'auto';
+        element.playsInline = true;
+        if (this.mediaLoadedUrl !== source) {
+            element.src = source;
+            this.mediaLoadedUrl = source;
+            element.load();
+        }
+        return element;
+    }
+
+    primeMusic(timeoutMs = 3000) {
+        if (!this.activeMediaUrl || typeof Audio === 'undefined') return Promise.resolve(false);
+        if (this.mediaStartTimer) window.clearTimeout(this.mediaStartTimer);
+        this.mediaStartTimer = null;
+
+        const element = this._prepareMediaSource(this.activeMediaUrl);
+        element.muted = false;
+        element.volume = 0.001;
+        try { element.currentTime = 0; } catch (error) { /* metadata not ready yet */ }
+
+        const attempt = element.play()
+            .then(() => {
+                this.mediaPrimed = true;
+                return true;
+            })
+            .catch(error => {
+                console.info('Media-element audio unlock unavailable', error.message || error);
+                return false;
+            });
+        return Promise.race([
+            attempt,
+            new Promise(resolve => window.setTimeout(() => resolve(false), timeoutMs)),
+        ]);
+    }
+
+    cancelLoad() {
+        this.loadToken++;
+        if (this.loadController) this.loadController.abort();
+        this.loadController = null;
     }
 
     /**
      * 在指定时间播放已加载的音乐
      * @param {number} when 开始时间（ctx.currentTime 基准）
      */
-    playMusic(when) {
+    playMusic(when, offset = 0, duration = null, playbackRate = 1) {
         if (!this.musicBuffer) return;
-        this.stopMusic();
+        this._stopBufferMusic();
+
+        const mediaFallbackReady = this.mediaPrimed && this.mediaElement;
+        // Embedded previews can re-suspend Web Audio after the START gesture
+        // while the countdown is running. In that case keep the soundtrack
+        // audible by switching to the media element that START already primed.
+        if (mediaFallbackReady && (this.preferMediaElement || this.ctx?.state !== 'running')) {
+            this.preferMediaElement = true;
+            const element = this.mediaElement;
+            const safeOffset = Math.max(0, offset);
+            const rate = Math.max(0.5, Math.min(2, playbackRate || 1));
+            const delayMs = Math.max(0, (when - (this.ctx?.currentTime || 0)) * 1000);
+            element.playbackRate = rate;
+            element.volume = 0.001;
+            try { element.currentTime = safeOffset; } catch (error) { /* metadata not ready yet */ }
+            this.mediaStartTimer = window.setTimeout(() => {
+                if (!this.mediaElement || !this.mediaPrimed) return;
+                try { this.mediaElement.currentTime = safeOffset; } catch (error) { /* keep current position */ }
+                this.mediaElement.volume = 0.95;
+                this.mediaElement.play().catch(error => {
+                    console.info('Media-element soundtrack could not start', error.message || error);
+                });
+            }, delayMs);
+            this.activePlaybackRate = rate;
+            return;
+        }
+
+        this._stopMediaMusic();
 
         this.musicSource = this.ctx.createBufferSource();
         this.musicSource.buffer = this.musicBuffer;
+        this.activePlaybackRate = Math.max(0.5, Math.min(2, playbackRate || 1));
+        this.musicSource.playbackRate.value = this.activePlaybackRate;
 
-        const gain = this.ctx.createGain();
-        gain.gain.value = 0.55;
+        this.musicGain = this.ctx.createGain();
+        this.musicGain.gain.value = 0.9;
 
-        this.musicSource.connect(gain);
-        gain.connect(this.masterGain);
+        this.musicSource.connect(this.musicGain);
+        this.musicGain.connect(this.masterGain);
 
         const t = Math.max(when, this.ctx.currentTime);
-        this.musicSource.start(t);
+        const safeOffset = Math.max(0, Math.min(offset, Math.max(0, this.musicBuffer.duration - 0.05)));
+        const available = Math.max(0.05, this.musicBuffer.duration - safeOffset);
+        if (duration && duration > 0) {
+            this.musicSource.start(t, safeOffset, Math.min(duration * this.activePlaybackRate, available));
+        } else {
+            this.musicSource.start(t, safeOffset);
+        }
+    }
+
+    fadeOutMusic(seconds = 0.35) {
+        if (this.preferMediaElement && this.mediaElement && !this.mediaElement.paused) {
+            this.mediaElement.volume = 0.001;
+            window.setTimeout(() => {
+                if (this.mediaElement) this.mediaElement.pause();
+            }, Math.max(0, seconds) * 1000);
+            return;
+        }
+        if (!this.musicGain || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        this.musicGain.gain.cancelScheduledValues(now);
+        this.musicGain.gain.setValueAtTime(Math.max(0.001, this.musicGain.gain.value), now);
+        this.musicGain.gain.exponentialRampToValueAtTime(0.001, now + seconds);
     }
 
     /** 停止音乐播放 */
-    stopMusic() {
+    _stopBufferMusic() {
         if (this.musicSource) {
             try { this.musicSource.stop(); } catch (e) { /* already stopped */ }
             this.musicSource = null;
         }
+        this.musicGain = null;
+    }
+
+    _stopMediaMusic() {
+        if (this.mediaStartTimer) window.clearTimeout(this.mediaStartTimer);
+        this.mediaStartTimer = null;
+        if (this.mediaElement) {
+            this.mediaElement.pause();
+            this.mediaElement.volume = 0.001;
+        }
+        this.mediaPrimed = false;
+    }
+
+    stopMusic() {
+        this._stopBufferMusic();
+        this._stopMediaMusic();
+        this.activePlaybackRate = 1;
     }
 }

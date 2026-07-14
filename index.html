@@ -2,105 +2,160 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>Neon Rhythm · 节奏大师</title>
-    <link rel="stylesheet" href="css/style.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#05070b">
+    <title>LINE//SHIFT · 音乐节奏游戏</title>
+    <link rel="stylesheet" href="css/style.css?v=9">
 </head>
 <body>
-    <!-- ===== 大厅页面 ===== -->
-    <div id="lobby" class="view active">
-        <div class="lobby-bg">
-            <div class="floating-note n1">♪</div>
-            <div class="floating-note n2">♫</div>
-            <div class="floating-note n3">♩</div>
-            <div class="floating-note n4">♬</div>
-            <div class="floating-note n5">♪</div>
-            <div class="floating-note n6">♭</div>
-        </div>
-        <div class="lobby-content">
-            <h1 class="game-title">NEON RHYTHM</h1>
-            <p class="game-subtitle">霓虹节奏 · 简化版节奏大师</p>
+    <main id="lobby" class="view active" aria-label="曲目库">
+        <div class="lobby-backdrop" id="lobbyBackdrop" aria-hidden="true"></div>
+        <div class="grain" aria-hidden="true"></div>
 
-            <div class="overall-progress">
-                <div class="progress-header">
-                    <span class="progress-label">游戏总进度</span>
-                    <span class="progress-text" id="progressText">0 / 5</span>
+        <header class="lobby-header">
+            <a class="brand" href="#lobby" aria-label="LINE//SHIFT 首页">
+                <span class="brand-mark"></span>
+                <span>LINE//SHIFT</span>
+            </a>
+            <div class="library-progress" aria-label="已通关谱面">
+                <span class="library-progress-label">已通关</span>
+                <span id="progressText">0 / 5</span>
+                <span class="mini-progress"><span id="overallProgress"></span></span>
+            </div>
+        </header>
+
+        <section class="lobby-hero">
+            <p class="eyebrow">选择曲目</p>
+            <h1 id="lobbyTitle" tabindex="-1">随判定线律动。</h1>
+            <p class="hero-copy">五张特色谱面、直线下落音符与清晰的固定判定线。</p>
+        </section>
+
+        <section class="song-browser" aria-labelledby="songBrowserTitle">
+            <div class="section-heading">
+                <div>
+                    <span class="section-index">01</span>
+                    <h2 id="songBrowserTitle">曲目合集</h2>
                 </div>
-                <div class="progress-bar">
-                    <div class="progress-fill" id="overallProgress"></div>
+                <p>滑动 · 选择 · 开始</p>
+            </div>
+            <div class="song-rail" id="levelsGrid"></div>
+        </section>
+
+        <section class="quick-guide" aria-label="游玩说明">
+            <div class="guide-lead">
+                <span class="section-index">02</span>
+                <div>
+                    <p class="eyebrow">游玩说明</p>
+                    <h2>在判定线上击中音符。</h2>
                 </div>
             </div>
-
-            <div class="levels-grid" id="levelsGrid"></div>
-
-            <div class="instructions">
-                <h3>玩法说明</h3>
-                <p>音符下落到判定线时，按下对应按键或点击对应轨道</p>
-                <div class="key-hints">
-                    <span class="key-hint" style="--c:var(--neon-cyan)">D</span>
-                    <span class="key-hint" style="--c:var(--neon-magenta)">F</span>
-                    <span class="key-hint" style="--c:var(--neon-yellow)">J</span>
-                    <span class="key-hint" style="--c:var(--neon-green)">K</span>
-                </div>
-                <p class="tip">Perfect / Great 命中率达到 <b>2/3</b> 即可解锁下一关</p>
+            <div class="guide-grid">
+                <article><span class="guide-symbol tap-symbol"></span><b>点击</b><small>在判定区内横向对准音符</small></article>
+                <article><span class="guide-symbol hold-symbol"></span><b>长按</b><small>保持一根手指按住</small></article>
+                <article><span class="guide-symbol drag-symbol"></span><b>拖动</b><small>持续横向对准音符</small></article>
+                <article><span class="guide-symbol flick-symbol">↗</span><b>滑动</b><small>向任意方向快速划动</small></article>
             </div>
-        </div>
-    </div>
-
-    <!-- ===== 游戏页面 ===== -->
-    <div id="game" class="view">
-        <div class="game-top-bar">
-            <button class="btn-back" id="btnBack">← 退出</button>
-            <div class="game-hud">
-                <div class="hud-item"><span class="hud-label">分数</span><span class="hud-value" id="score">0</span></div>
-                <div class="hud-item"><span class="hud-label">连击</span><span class="hud-value combo-value" id="combo">0</span></div>
-                <div class="hud-item"><span class="hud-label">命中率</span><span class="hud-value" id="accuracy">100%</span></div>
+            <div class="touch-guide" id="touchInstruction">
+                <span>触摸 / 点击</span>
+                <strong>无固定轨道</strong>
+                <span>在下方宽触控区内操作 · 横向对准音符 · 多点触控可处理和弦</span>
             </div>
-            <div class="level-name-display" id="levelNameDisplay"></div>
-        </div>
+        </section>
+
+        <footer class="lobby-footer">
+            <span>原创界面与美术</span>
+            <span><a href="credits.html">制作与鸣谢</a> · <a href="songs.html">曲目下载指南 ↗</a></span>
+        </footer>
+    </main>
+
+    <main id="game" class="view" tabindex="-1" aria-label="游玩界面">
+        <div class="game-backdrop" id="gameBackdrop" aria-hidden="true"></div>
         <div class="game-stage">
-            <canvas id="gameCanvas" width="440" height="640"></canvas>
-            <div class="countdown-overlay" id="countdownOverlay"></div>
+            <canvas id="gameCanvas" width="1280" height="720" aria-label="支持连续音符位置的触控节奏游戏区域" aria-describedby="gameTouchInstruction"></canvas>
         </div>
-        <div class="game-bottom-bar">
-            <div class="lane-keys">
-                <span class="lane-key" data-lane="0" style="--c:var(--neon-cyan)">D</span>
-                <span class="lane-key" data-lane="1" style="--c:var(--neon-magenta)">F</span>
-                <span class="lane-key" data-lane="2" style="--c:var(--neon-yellow)">J</span>
-                <span class="lane-key" data-lane="3" style="--c:var(--neon-green)">K</span>
+
+        <div class="game-ui" aria-hidden="false">
+            <p class="visually-hidden" id="gameTouchInstruction">在屏幕下方的宽触控区内触摸或点击，并横向对准窄判定线区域内的音符。本游戏无键盘操作，也无固定轨道。</p>
+            <button class="pause-trigger" id="btnPause" type="button" aria-label="暂停游戏"><span></span><span></span></button>
+            <div class="score-block">
+                <span class="score-value" id="score">0000000</span>
+                <span class="accuracy-value" id="accuracy">100.00%</span>
+            </div>
+            <div class="game-track-info">
+                <span class="game-track-rule"></span>
+                <div>
+                    <strong id="levelNameDisplay">—</strong>
+                    <small id="gameArtist">—</small>
+                </div>
+            </div>
+            <div class="game-chart-info">
+                <strong id="gameChartCode">EZ 04</strong>
+                <small id="combo">0 连击</small>
             </div>
         </div>
-    </div>
 
-    <!-- ===== 结果页面 ===== -->
-    <div id="results" class="view">
-        <div class="results-content">
-            <h2 id="resultsTitle">通关！</h2>
+        <section class="ready-overlay active" id="readyOverlay" role="dialog" aria-modal="true" aria-label="准备界面">
+            <div class="ready-art" id="readyCover"></div>
+            <div class="ready-shade"></div>
+            <button class="ready-back" id="readyBack" type="button">← 返回曲库</button>
+            <div class="ready-content">
+                <p class="eyebrow" id="readyChart">EZ · 难度 04</p>
+                <h2 id="readyTitle">正在加载曲目</h2>
+                <div class="ready-line"></div>
+                <p id="readyMeta">正在准备谱面…</p>
+                <p class="audio-state" id="readyAudioState">正在加载音频</p>
+                <button id="readyStart" type="button" disabled><span>开始</span><small>轻触进入</small></button>
+            </div>
+        </section>
+
+        <div class="countdown-overlay" id="countdownOverlay" aria-live="polite"></div>
+
+        <section class="pause-menu" id="pauseMenu" role="dialog" aria-modal="true" aria-label="暂停菜单">
+            <div class="pause-panel">
+                <p class="eyebrow">游戏已暂停</p>
+                <h2 id="pauseSongTitle">—</h2>
+                <button class="btn btn-primary" id="btnResume" type="button">继续</button>
+                <button class="btn btn-secondary" id="btnRetryPause" type="button">重新开始</button>
+                <button class="btn btn-quiet" id="btnBack" type="button">返回曲库</button>
+            </div>
+        </section>
+    </main>
+
+    <main id="results" class="view" aria-label="结算">
+        <div class="results-backdrop" id="resultsBackdrop" aria-hidden="true"></div>
+        <div class="grain" aria-hidden="true"></div>
+        <section class="results-shell">
+            <div class="results-heading">
+                <p class="eyebrow" id="resultsKicker">演奏完成</p>
+                <h2 id="resultsSongTitle" tabindex="-1">—</h2>
+                <p id="resultsTitle">谱面完成</p>
+            </div>
             <div class="results-grade" id="resultsGrade">S</div>
+            <div class="results-score">
+                <span>得分</span>
+                <strong id="finalScore">0000000</strong>
+            </div>
             <div class="results-stats">
-                <div class="stat-row"><span>分数</span><span id="finalScore">0</span></div>
-                <div class="stat-row"><span>最大连击</span><span id="finalCombo">0</span></div>
-                <div class="stat-row perfect"><span>Perfect</span><span id="finalPerfect">0</span></div>
-                <div class="stat-row great"><span>Great</span><span id="finalGreat">0</span></div>
-                <div class="stat-row good"><span>Good</span><span id="finalGood">0</span></div>
-                <div class="stat-row miss"><span>Miss</span><span id="finalMiss">0</span></div>
-                <div class="stat-row highlight"><span>命中率 (P+G+Gd)</span><span id="finalAccuracy">0%</span></div>
+                <div class="stat-row"><span>最大连击</span><strong id="finalCombo">0</strong></div>
+                <div class="stat-row perfect"><span>完美</span><strong id="finalPerfect">0</strong></div>
+                <div class="stat-row great"><span>优秀</span><strong id="finalGreat">0</strong></div>
+                <div class="stat-row good"><span>良好</span><strong id="finalGood">0</strong></div>
+                <div class="stat-row miss"><span>失误</span><strong id="finalMiss">0</strong></div>
+                <div class="stat-row highlight"><span>准确率</span><strong id="finalAccuracy">0%</strong></div>
             </div>
             <div class="results-actions">
-                <button class="btn btn-secondary" id="btnRetry">重试</button>
-                <button class="btn btn-primary" id="btnNextLevel">下一关</button>
-                <button class="btn btn-secondary" id="btnBackToLobby">返回大厅</button>
+                <button class="btn btn-secondary" id="btnRetry" type="button">再试一次</button>
+                <button class="btn btn-primary" id="btnNextLevel" type="button">下一曲</button>
+                <button class="btn btn-quiet" id="btnBackToLobby" type="button">曲库</button>
             </div>
-        </div>
-    </div>
+        </section>
+    </main>
 
-    <!-- 开发者模式按钮 -->
-    <button class="dev-mode-btn" id="btnDevMode" title="开发者模式：解锁全部关卡">DEV</button>
-
-    <script src="js/notes.js"></script>
-    <script src="js/audio.js"></script>
-    <script src="js/levels.js"></script>
-    <script src="js/game.js"></script>
-    <script src="js/app.js"></script>
+    <script src="js/notes.js?v=5"></script>
+    <script src="js/audio-data.js?v=2"></script>
+    <script src="js/audio.js?v=10"></script>
+    <script src="js/levels.js?v=12"></script>
+    <script src="js/game.js?v=21"></script>
+    <script src="js/app.js?v=15"></script>
 </body>
 </html>

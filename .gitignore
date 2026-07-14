@@ -1,0 +1,15 @@
+# Legacy/reference assets are intentionally not part of LINE//SHIFT.
+# The runtime uses original procedural notes and the generated covers only.
+assets/*
+!assets/covers/
+!assets/covers/*.jpg
+
+# User-downloaded song-pack files stay local; see SONGS.md.
+music/pack/*.mp3
+!music/pack/.gitkeep
+
+# Generated review/submission artifacts.
+dist/
+tmp/
+submission/
+.DS_Store

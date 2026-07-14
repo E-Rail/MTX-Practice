@@ -1,452 +1,376 @@
 /**
- * levels.js — 关卡定义与音符谱面生成
- * 5 个关卡，难度递增，最终关卡为 Rush E
+ * levels.js — LINE//SHIFT song manifest and continuous-position charts.
  */
 
-/* ================================================================
- *  Level 1: 星空圆舞曲 (Starlight Waltz) — 85 BPM · 入门
- * ================================================================ */
-function genLevel1() {
-    const bpm = 85;
-    const approachTime = 2.2;
-    const totalBeats = 72;
-
-    // 旋律：C大调琶音上下行，简单四分音符
-    const chords = [
-        ['C4', 'E4', 'G4', 'C5'],
-        ['D4', 'F4', 'A4', 'D5'],
-        ['E4', 'G4', 'B4', 'E5'],
-        ['F4', 'A4', 'C5', 'F5'],
-        ['G4', 'B4', 'D5', 'G5'],
-        ['A4', 'C5', 'E5', 'A5'],
-    ];
-
-    const melodyRaw = [];
-    let beat = 0;
-    for (const chord of chords) {
-        // 上行
-        melodyRaw.push([beat,     0, chord[0]]);
-        melodyRaw.push([beat + 1, 1, chord[1]]);
-        melodyRaw.push([beat + 2, 2, chord[2]]);
-        melodyRaw.push([beat + 3, 3, chord[3]]);
-        // 下行
-        melodyRaw.push([beat + 4, 3, chord[3]]);
-        melodyRaw.push([beat + 5, 2, chord[2]]);
-        melodyRaw.push([beat + 6, 1, chord[1]]);
-        melodyRaw.push([beat + 7, 0, chord[0]]);
-        beat += 8;
-    }
-    // 八分音符音阶跑动
-    const scale = ['C4','D4','E4','F4','G4','A4','B4','C5',
-                   'C5','B4','A4','G4','F4','E4','D4','C4'];
-    for (let i = 0; i < scale.length; i++) {
-        melodyRaw.push([beat + i * 0.5, i % 4, scale[i]]);
-    }
-
-    // 贝斯：每两拍一个根音
-    const bassRaw = [];
-    const bassRoots = ['C2','C2','D2','D2','E2','E2','F2','F2','G2','G2','A2','A2','C2','C2'];
-    for (let i = 0; i < bassRoots.length; i++) {
-        bassRaw.push([i * 4, bassRoots[i], 2]);
-    }
-
-    const drums = buildDrums(bpm, totalBeats, {
-        kick:  [0, 2],
-        snare: [1, 3],
-    });
-
-    return {
+const SONG_PACK = [
+    {
         id: 1,
-        name: '星空圆舞曲',
-        nameEn: 'Starlight Waltz',
-        bpm,
-        approachTime,
+        slug: 'funk-game-loop',
+        name: 'Funk Game Loop',
+        nameEn: '玻璃地平线',
+        artist: 'Kevin MacLeod',
+        bpm: 104,
         difficulty: 1,
-        color: '#4a9eff',
+        chartTier: 'EZ',
+        rating: 4,
+        color: '#8df6ff',
+        cover: 'assets/covers/glass-horizon.jpg',
+        description: '四分音符呼应 · 清晰重复乐句',
+        clipDurationSec: 46,
         waveform: 'triangle',
-        description: '轻松入门 · 感受四分音符的律动',
-        melody: buildMelody(bpm, melodyRaw),
-        bass: buildBass(bpm, bassRaw),
-        drums,
-    };
-}
-
-/* ================================================================
- *  Level 2: 春风序曲 (Spring Breeze) — 105 BPM · 简单
- * ================================================================ */
-function genLevel2() {
-    const bpm = 105;
-    const approachTime = 2.0;
-    const totalBeats = 80;
-
-    const melodyRaw = [];
-    let beat = 0;
-
-    // 4 组八分音符跑动乐句
-    const phrases = [
-        ['G4','A4','B4','C5','D5','C5','B4','A4'],
-        ['B4','C5','D5','E5','F5','E5','D5','C5'],
-        ['C5','D5','E5','F5','G5','F5','E5','D5'],
-        ['D5','E5','F5','G5','A5','G5','F5','E5'],
-    ];
-    for (const phrase of phrases) {
-        for (let i = 0; i < phrase.length; i++) {
-            melodyRaw.push([beat + i * 0.5, i % 4, phrase[i]]);
-        }
-        beat += 4;
-    }
-
-    // 下行乐句
-    const desc = ['E5','D5','C5','B4','A4','B4','C5','D5'];
-    for (let i = 0; i < desc.length; i++) {
-        melodyRaw.push([beat + i * 0.5, i % 4, desc[i]]);
-    }
-    beat += 4;
-
-    const desc2 = ['D5','C5','B4','A4','G4','A4','B4','C5'];
-    for (let i = 0; i < desc2.length; i++) {
-        melodyRaw.push([beat + i * 0.5, i % 4, desc2[i]]);
-    }
-    beat += 4;
-
-    // 四分音符琶音收尾
-    const finale = ['G4','B4','D5','G5','G5','D5','B4','G4'];
-    for (let i = 0; i < finale.length; i++) {
-        melodyRaw.push([beat + i, i % 4, finale[i]]);
-    }
-
-    // 贝斯
-    const bassRaw = [];
-    const roots = ['G2','C2','C2','G2','D2','G2','G2','C2'];
-    for (let i = 0; i < roots.length; i++) {
-        bassRaw.push([i * 4, roots[i], 2]);
-    }
-
-    const drums = buildDrums(bpm, totalBeats, {
-        kick:  [0, 2],
-        snare: [1, 3],
-    });
-
-    return {
+        audioFiles: [
+            { src: 'music/pack/funk-game-loop.mp3', label: 'Funk Game Loop', preferred: true, gridBpm: 104, beatZeroSec: 0, gridPulsesPerBar: 4 },
+            { src: 'music/Sneaky_Adventure.mp3', label: 'Sneaky Adventure', gridBpm: 107, beatZeroSec: 0, gridPulsesPerBar: 4 },
+        ],
+    },
+    {
         id: 2,
-        name: '春风序曲',
-        nameEn: 'Spring Breeze',
-        bpm,
-        approachTime,
+        slug: 'exit-the-premises',
+        name: 'Exit the Premises',
+        nameEn: '天鹅绒回路',
+        artist: 'Kevin MacLeod',
+        bpm: 128,
         difficulty: 2,
-        color: '#00ff88',
+        chartTier: 'HD',
+        rating: 8,
+        color: '#ff74de',
+        cover: 'assets/covers/velvet-circuit.jpg',
+        description: '镜像八分音符乐句 · 清晰和弦与滑动收束',
+        clipDurationSec: 50,
         waveform: 'triangle',
-        description: '八分音符跑动 · 感受旋律的流动',
-        melody: buildMelody(bpm, melodyRaw),
-        bass: buildBass(bpm, bassRaw),
-        drums,
-    };
-}
-
-/* ================================================================
- *  Level 3: 潮汐之梦 (Ocean Dream) — 125 BPM · 中等
- * ================================================================ */
-function genLevel3() {
-    const bpm = 125;
-    const approachTime = 1.7;
-    const totalBeats = 80;
-
-    const melodyRaw = [];
-    let beat = 0;
-
-    // A小调 — 切分节奏，混合四分与八分
-    const patterns = [
-        // [beat_offset, lane, note]
-        [0,   0, 'A4'], [0.5, 2, 'C5'], [1.5, 3, 'E5'],
-        [2,   1, 'D5'], [2.5, 3, 'C5'], [3.5, 2, 'B4'],
-        [4,   0, 'A4'], [4.5, 1, 'C5'], [5, 2, 'E5'], [5.5, 3, 'A5'],
-        [6,   2, 'G5'], [6.5, 1, 'E5'], [7, 0, 'C5'], [7.5, 1, 'A4'],
-    ];
-    for (const p of patterns) {
-        melodyRaw.push([beat + p[0], p[1], p[2]]);
-    }
-    beat += 8;
-
-    // 第二乐句 — 上行模进
-    const p2 = [
-        [0,   0, 'B4'], [0.5, 2, 'D5'], [1.5, 3, 'F5'],
-        [2,   1, 'E5'], [2.5, 3, 'D5'], [3.5, 2, 'C5'],
-        [4,   0, 'B4'], [4.5, 1, 'D5'], [5, 2, 'F5'], [5.5, 3, 'B5'],
-        [6,   2, 'A5'], [6.5, 1, 'F5'], [7, 0, 'D5'], [7.5, 1, 'B4'],
-    ];
-    for (const p of p2) {
-        melodyRaw.push([beat + p[0], p[1], p[2]]);
-    }
-    beat += 8;
-
-    // 第三乐句 — 八分音符密集
-    const p3 = ['A4','C5','E5','A5','G5','E5','C5','A4',
-                'B4','D5','F5','B5','A5','F5','D5','B4'];
-    for (let i = 0; i < p3.length; i++) {
-        melodyRaw.push([beat + i * 0.5, i % 4, p3[i]]);
-    }
-    beat += 8;
-
-    // 第四乐句 — 变奏
-    const p4 = ['C5','E5','G5','C6','B5','G5','E5','C5',
-                'D5','F5','A5','D5','C5','A4','F4','D4'];
-    for (let i = 0; i < p4.length; i++) {
-        melodyRaw.push([beat + i * 0.5, i % 4, p4[i]]);
-    }
-    beat += 8;
-
-    // 收尾 — 长音琶音
-    const finale = ['A4','C5','E5','A5','E5','C5','A4','A4'];
-    for (let i = 0; i < finale.length; i++) {
-        melodyRaw.push([beat + i, i % 4, finale[i]]);
-    }
-
-    // 贝斯
-    const bassRaw = [];
-    const roots = ['A2','A2','A2','A2','F2','F2','G2','G2',
-                   'A2','A2','A2','A2','D2','E2','A2','A2'];
-    for (let i = 0; i < roots.length; i++) {
-        bassRaw.push([i * 2, roots[i], 1.5]);
-    }
-
-    const drums = buildDrums(bpm, totalBeats, {
-        kick:  [0, 2],
-        snare: [1, 3],
-        hat:   [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5],
-    });
-
-    return {
+        audioFiles: [
+            { src: 'music/pack/exit-the-premises.mp3', label: 'Exit the Premises', preferred: true, gridBpm: 128, beatZeroSec: 0, gridPulsesPerBar: 4 },
+            { src: 'music/Fluffing_a_Duck.mp3', label: 'Fluffing a Duck', gridBpm: 122, beatZeroSec: 0, gridPulsesPerBar: 4 },
+        ],
+    },
+    {
         id: 3,
-        name: '潮汐之梦',
-        nameEn: 'Ocean Dream',
-        bpm,
-        approachTime,
+        slug: 'raving-energy-faster',
+        name: 'Raving Energy',
+        nameEn: '动能绽放',
+        artist: 'Kevin MacLeod',
+        bpm: 134,
         difficulty: 3,
-        color: '#a855f7',
-        waveform: 'triangle',
-        description: '切分节奏 · 八分音符密集挑战',
-        melody: buildMelody(bpm, melodyRaw),
-        bass: buildBass(bpm, bassRaw),
-        drums,
-    };
-}
-
-/* ================================================================
- *  Level 4: 雷霆冲击 (Thunder Strike) — 145 BPM · 困难
- * ================================================================ */
-function genLevel4() {
-    const bpm = 145;
-    const approachTime = 1.4;
-    const totalBeats = 96;
-
-    const melodyRaw = [];
-    let beat = 0;
-
-    // E小调 — 十六分音符快速跑动
-    // 第一段：连续十六分音符
-    const run1 = ['E4','G4','B4','E5','B4','G4','E4','G4',
-                  'F#4','A4','C5','F#5','C5','A4','F#4','A4'];
-    for (let i = 0; i < run1.length; i++) {
-        melodyRaw.push([beat + i * 0.25, i % 4, run1[i]]);
-    }
-    beat += 4;
-
-    // 第二段
-    const run2 = ['G4','B4','D5','G5','D5','B4','G4','B4',
-                  'A4','C5','E5','A5','E5','C5','A4','C5'];
-    for (let i = 0; i < run2.length; i++) {
-        melodyRaw.push([beat + i * 0.25, i % 4, run2[i]]);
-    }
-    beat += 4;
-
-    // 第三段 — 锯齿形
-    const run3 = ['B4','D5','E5','D5','C5','D5','E5','F#5',
-                  'G5','F#5','E5','D5','C5','B4','A4','G4'];
-    for (let i = 0; i < run3.length; i++) {
-        melodyRaw.push([beat + i * 0.25, i % 4, run3[i]]);
-    }
-    beat += 4;
-
-    // 第四段 — 上行冲刺
-    const run4 = ['E4','F#4','G4','A4','B4','C5','D5','E5',
-                  'F#5','G5','A5','B5','C6','B5','A5','G5'];
-    for (let i = 0; i < run4.length; i++) {
-        melodyRaw.push([beat + i * 0.25, i % 4, run4[i]]);
-    }
-    beat += 4;
-
-    // 重复第一、二段
-    for (let i = 0; i < run1.length; i++) {
-        melodyRaw.push([beat + i * 0.25, i % 4, run1[i]]);
-    }
-    beat += 4;
-    for (let i = 0; i < run2.length; i++) {
-        melodyRaw.push([beat + i * 0.25, i % 4, run2[i]]);
-    }
-    beat += 4;
-
-    // 高速八分音符双音交替
-    for (let i = 0; i < 16; i++) {
-        const notes = ['E5','B4','E5','B4','E5','B4','E5','B4',
-                       'G5','D5','G5','D5','G5','D5','G5','D5'];
-        melodyRaw.push([beat + i * 0.5, i % 4, notes[i]]);
-    }
-    beat += 8;
-
-    // 收尾 — E小调琶音
-    const finale = ['E4','G4','B4','E5','B4','G4','E4','B4'];
-    for (let i = 0; i < finale.length; i++) {
-        melodyRaw.push([beat + i, i % 4, finale[i]]);
-    }
-
-    // 贝斯 — 八分音符持续驱动
-    const bassRaw = [];
-    for (let i = 0; i < totalBeats; i += 0.5) {
-        bassRaw.push([i, i % 4 < 2 ? 'E2' : 'B2', 0.4]);
-    }
-
-    const drums = buildDrums(bpm, totalBeats, {
-        kick:  [0, 1, 2, 3],
-        snare: [1, 3],
-        hat:   [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5],
-    });
-
-    return {
-        id: 4,
-        name: '雷霆冲击',
-        nameEn: 'Thunder Strike',
-        bpm,
-        approachTime,
-        difficulty: 4,
-        color: '#ff6b00',
+        chartTier: 'HD',
+        rating: 10,
+        color: '#eaff42',
+        cover: 'assets/covers/kinetic-bloom.jpg',
+        description: '长按呼应段落 · 重复拖动弧线',
+        clipDurationSec: 52,
         waveform: 'sawtooth',
-        description: '十六分音符高速跑动 · 全力出击',
-        melody: buildMelody(bpm, melodyRaw),
-        bass: buildBass(bpm, bassRaw),
-        drums,
-    };
+        audioFiles: [
+            { src: 'music/pack/raving-energy-faster.mp3', label: 'Raving Energy (faster)', preferred: true, gridBpm: 134, beatZeroSec: 0, gridPulsesPerBar: 4 },
+            { src: 'music/Run_Amok.mp3', label: 'Run Amok', gridBpm: 148, beatZeroSec: 0, gridPulsesPerBar: 4 },
+        ],
+    },
+    {
+        id: 4,
+        slug: 'cipher',
+        name: 'Cipher',
+        nameEn: '红线',
+        artist: 'Kevin MacLeod',
+        bpm: 150,
+        difficulty: 4,
+        chartTier: 'IN',
+        rating: 12,
+        color: '#ff6247',
+        cover: 'assets/covers/redline.jpg',
+        description: '切分镜像音群 · 有节奏的全线扫动',
+        clipDurationSec: 50,
+        waveform: 'square',
+        audioFiles: [
+            { src: 'music/pack/cipher.mp3', label: 'Cipher', preferred: true, gridBpm: 150, beatZeroSec: 0, gridPulsesPerBar: 4 },
+            { src: 'music/Hitman.mp3', label: 'Hitman · 双倍速脉冲网格', gridBpm: 152, beatZeroSec: 0, gridPulsesPerBar: 8 },
+        ],
+    },
+    {
+        id: 5,
+        slug: 'the-cannery',
+        name: 'The Cannery',
+        nameEn: '零号信号',
+        artist: 'Kevin MacLeod',
+        bpm: 178,
+        difficulty: 5,
+        chartTier: 'IN',
+        rating: 14,
+        color: '#7bdcff',
+        cover: 'assets/covers/zero-signal.jpg',
+        description: '循环高难音型 · 结构化多点触控高潮',
+        clipDurationSec: 48,
+        waveform: 'sawtooth',
+        audioFiles: [
+            { src: 'music/pack/the-cannery.mp3', label: 'The Cannery', preferred: true, gridBpm: 178, beatZeroSec: 0, gridPulsesPerBar: 4 },
+            { src: 'music/Run_Amok.mp3', label: 'Run Amok · 加速混音', gridBpm: 148, beatZeroSec: 0, gridPulsesPerBar: 4 },
+        ],
+    },
+];
+
+const CHART_PITCHES = ['C4', 'E4', 'G4', 'C5', 'E5', 'G5'];
+
+const X = Object.freeze({
+    FAR_LEFT: -0.32,
+    LEFT: -0.20,
+    INNER_LEFT: -0.10,
+    CENTER: 0,
+    INNER_RIGHT: 0.10,
+    RIGHT: 0.20,
+    FAR_RIGHT: 0.32,
+});
+
+function sequence(step, positions, type = 'tap') {
+    return positions.map((position, index) => [index * step, position, type]);
 }
 
-/* ================================================================
- *  Level 5: Rush E — 170 BPM · 最终挑战
- *  经典 Rush E 的可玩版：从慢到极快的 E 音冲刺
- * ================================================================ */
-function genLevel5() {
-    const bpm = 170;
-    const approachTime = 1.1;
-    const totalBeats = 120;
+function mirror(rows) {
+    return rows.map(([offset, position, type, duration]) => [offset, -position, type, duration]);
+}
 
-    const melodyRaw = [];
-    let beat = 0;
+// Authored four-beat motifs. Every transformation below is deliberate and
+// repeats on a conventional eight-bar phrase instead of wandering by seed.
+const MOTIFS = {
+    quarterRise: sequence(1, [X.FAR_LEFT, X.LEFT, X.RIGHT, X.FAR_RIGHT]),
+    quarterPulse: sequence(1, [X.LEFT, X.RIGHT, X.LEFT, X.RIGHT]),
+    quarterCenter: sequence(1, [X.CENTER, X.LEFT, X.CENTER, X.RIGHT]),
+    quarterArch: sequence(1, [X.FAR_LEFT, X.CENTER, X.FAR_RIGHT, X.CENTER]),
+    holdLeft: [
+        [0, X.FAR_LEFT, 'hold', 2],
+        [2, X.CENTER, 'tap'],
+        [3, X.RIGHT, 'tap'],
+    ],
 
-    // === 第一段：戏剧性开场（四分音符 E，单轨）===
-    for (let i = 0; i < 4; i++) {
-        melodyRaw.push([beat + i, i % 2 === 0 ? 0 : 1, i < 2 ? 'E4' : 'E4']);
-    }
-    beat += 4;
+    eighthRise: sequence(0.5, [
+        X.FAR_LEFT, X.LEFT, X.INNER_LEFT, X.CENTER,
+        X.INNER_RIGHT, X.RIGHT, X.FAR_RIGHT, X.RIGHT,
+    ]),
+    eighthCall: sequence(0.5, [
+        X.FAR_LEFT, X.LEFT, X.CENTER, X.LEFT,
+        X.FAR_RIGHT, X.RIGHT, X.CENTER, X.RIGHT,
+    ]),
+    chordAnswer: [
+        [0, X.FAR_LEFT, 'tap'], [0, X.FAR_RIGHT, 'tap'],
+        [1, X.CENTER, 'tap'],
+        [2, X.LEFT, 'tap'], [2, X.RIGHT, 'tap'],
+        [3, X.CENTER, 'tap'], [3.5, X.FAR_RIGHT, 'flick'],
+    ],
+    flickCadence: [
+        [0, X.FAR_LEFT, 'tap'], [0.5, X.LEFT, 'tap'],
+        [1, X.CENTER, 'tap'], [1.5, X.RIGHT, 'tap'],
+        [2, X.FAR_RIGHT, 'tap'], [2.5, X.RIGHT, 'tap'],
+        [3, X.CENTER, 'tap'], [3.5, X.LEFT, 'flick'],
+    ],
+    holdReply: [
+        [0, X.FAR_LEFT, 'hold', 2],
+        [2, X.CENTER, 'tap'], [2.5, X.RIGHT, 'tap'],
+        [3, X.FAR_RIGHT, 'tap'], [3.5, X.RIGHT, 'flick'],
+    ],
 
-    // === 第二段：渐强（八分音符 E，双轨交替）===
-    for (let i = 0; i < 8; i++) {
-        melodyRaw.push([beat + i * 0.5, i % 2, 'E4']);
-    }
-    beat += 4;
+    dragArc: sequence(0.5, [
+        X.FAR_LEFT, X.LEFT, X.INNER_LEFT, X.CENTER,
+        X.INNER_RIGHT, X.RIGHT, X.FAR_RIGHT, X.RIGHT,
+    ], 'drag'),
+    dragBounce: sequence(0.5, [
+        X.LEFT, X.CENTER, X.RIGHT, X.CENTER,
+        X.FAR_LEFT, X.CENTER, X.FAR_RIGHT, X.CENTER,
+    ], 'drag'),
+    holdCounter: [
+        [0, X.FAR_LEFT, 'hold', 4],
+        [1, X.RIGHT, 'tap'], [1.5, X.FAR_RIGHT, 'tap'],
+        [2, X.RIGHT, 'tap'], [2.5, X.CENTER, 'tap'],
+        [3, X.RIGHT, 'tap'], [3.5, X.FAR_RIGHT, 'flick'],
+    ],
+    dragChordCadence: [
+        [0, X.FAR_LEFT, 'tap'], [0, X.FAR_RIGHT, 'tap'],
+        [0.5, X.LEFT, 'drag'], [1, X.CENTER, 'drag'], [1.5, X.RIGHT, 'drag'],
+        [2, X.LEFT, 'tap'], [2, X.RIGHT, 'tap'],
+        [2.5, X.CENTER, 'drag'], [3, X.LEFT, 'drag'], [3.5, X.FAR_LEFT, 'flick'],
+    ],
 
-    // === 第三段：旋律段（E小调）===
-    const melodySection = [
-        ['E4', 0], ['G4', 1], ['B4', 2], ['E5', 3],
-        ['D5', 2], ['B4', 1], ['G4', 0], ['A4', 1],
-        ['B4', 2], ['C5', 3], ['D5', 2], ['E5', 3],
-        ['D5', 2], ['B4', 1], ['G4', 0], ['E4', 0],
-    ];
-    for (let i = 0; i < melodySection.length; i++) {
-        melodyRaw.push([beat + i * 0.5, melodySection[i][1], melodySection[i][0]]);
-    }
-    beat += 8;
+    syncopatedRun: [
+        [0, X.FAR_LEFT, 'tap'], [0.5, X.LEFT, 'tap'],
+        [1, X.CENTER, 'tap'], [1.25, X.INNER_RIGHT, 'tap'], [1.5, X.RIGHT, 'tap'],
+        [2, X.FAR_RIGHT, 'tap'], [2.5, X.RIGHT, 'tap'],
+        [3, X.CENTER, 'tap'], [3.25, X.INNER_LEFT, 'tap'], [3.5, X.LEFT, 'flick'],
+    ],
+    splitBurst: [
+        [0, X.CENTER, 'tap'], [0.25, X.INNER_LEFT, 'tap'],
+        [0.5, X.LEFT, 'tap'], [0.75, X.FAR_LEFT, 'tap'],
+        [1, X.LEFT, 'tap'], [1.5, X.CENTER, 'tap'],
+        [2, X.CENTER, 'tap'], [2.25, X.INNER_RIGHT, 'tap'],
+        [2.5, X.RIGHT, 'tap'], [2.75, X.FAR_RIGHT, 'tap'],
+        [3, X.RIGHT, 'tap'], [3.5, X.CENTER, 'flick'],
+    ],
+    chordDrive: [
+        [0, X.FAR_LEFT, 'tap'], [0, X.FAR_RIGHT, 'tap'],
+        [0.5, X.LEFT, 'tap'], [1, X.CENTER, 'tap'], [1.5, X.RIGHT, 'tap'],
+        [2, X.LEFT, 'tap'], [2, X.RIGHT, 'tap'],
+        [2.5, X.CENTER, 'tap'], [3, X.FAR_LEFT, 'tap'], [3.5, X.FAR_RIGHT, 'flick'],
+    ],
+    fastDragArc: sequence(0.25, [
+        X.FAR_LEFT, X.LEFT, X.INNER_LEFT, X.CENTER,
+        X.INNER_RIGHT, X.RIGHT, X.FAR_RIGHT, X.RIGHT,
+        X.INNER_RIGHT, X.CENTER, X.INNER_LEFT, X.LEFT,
+        X.FAR_LEFT, X.LEFT, X.CENTER, X.RIGHT,
+    ], 'drag'),
+    holdSplit: [
+        [0, X.FAR_LEFT, 'hold', 4],
+        [0.5, X.CENTER, 'tap'], [1, X.RIGHT, 'tap'], [1.5, X.FAR_RIGHT, 'tap'],
+        [2, X.RIGHT, 'tap'], [2.5, X.CENTER, 'tap'],
+        [3, X.RIGHT, 'tap'], [3.5, X.FAR_RIGHT, 'flick'],
+    ],
 
-    // === 第四段：THE RUSH — 十六分音符 E 音洪流 ===
-    // 经典的 Rush E 快速段：E 音在四条轨道间快速流动
-    const rushLanes = [0, 1, 2, 3, 3, 2, 1, 0];
-    const rushNotes = ['E4','E4','E4','E5','E5','E4','E4','E5'];
-    for (let repeat = 0; repeat < 6; repeat++) {
-        for (let i = 0; i < 8; i++) {
-            melodyRaw.push([beat + i * 0.25, rushLanes[i], rushNotes[i]]);
+    bossCell: [
+        [0, X.FAR_LEFT, 'tap'], [0.25, X.LEFT, 'tap'],
+        [0.5, X.RIGHT, 'tap'], [0.75, X.FAR_RIGHT, 'tap'],
+        [1, X.RIGHT, 'tap'], [1.25, X.CENTER, 'tap'], [1.5, X.LEFT, 'tap'],
+        [2, X.FAR_LEFT, 'tap'], [2.25, X.LEFT, 'tap'],
+        [2.5, X.CENTER, 'tap'], [2.75, X.RIGHT, 'tap'],
+        [3, X.FAR_RIGHT, 'tap'], [3.25, X.RIGHT, 'tap'], [3.5, X.CENTER, 'tap'],
+    ],
+    bossChordPulse: [
+        [0, X.FAR_LEFT, 'tap'], [0, X.FAR_RIGHT, 'tap'],
+        [0.5, X.CENTER, 'tap'],
+        [1, X.LEFT, 'tap'], [1, X.RIGHT, 'tap'],
+        [1.5, X.CENTER, 'flick'],
+        [2, X.FAR_LEFT, 'tap'], [2, X.FAR_RIGHT, 'tap'],
+        [2.5, X.CENTER, 'tap'],
+        [3, X.LEFT, 'tap'], [3, X.RIGHT, 'tap'],
+        [3.5, X.CENTER, 'flick'],
+    ],
+    bossDragCross: [
+        [0, X.FAR_LEFT, 'drag'], [0.25, X.LEFT, 'drag'],
+        [0.5, X.INNER_LEFT, 'drag'], [0.75, X.CENTER, 'drag'],
+        [1, X.INNER_RIGHT, 'drag'], [1.25, X.RIGHT, 'drag'],
+        [2, X.FAR_RIGHT, 'drag'], [2.25, X.RIGHT, 'drag'],
+        [2.5, X.INNER_RIGHT, 'drag'], [2.75, X.CENTER, 'drag'],
+        [3, X.INNER_LEFT, 'drag'], [3.25, X.LEFT, 'drag'],
+    ],
+    bossHold: [
+        [0, X.FAR_LEFT, 'hold', 4],
+        [0.5, X.CENTER, 'tap'], [1, X.RIGHT, 'tap'],
+        [1.5, X.FAR_RIGHT, 'tap'], [2, X.RIGHT, 'tap'],
+        [2.5, X.CENTER, 'tap'], [3, X.RIGHT, 'tap'],
+        [3.5, X.FAR_RIGHT, 'flick'],
+    ],
+    bossFlickRun: [
+        [0, X.FAR_LEFT, 'tap'], [0.25, X.LEFT, 'tap'], [0.5, X.CENTER, 'tap'], [0.75, X.RIGHT, 'flick'],
+        [1, X.FAR_RIGHT, 'tap'], [1.25, X.RIGHT, 'tap'], [1.5, X.CENTER, 'tap'], [1.75, X.LEFT, 'flick'],
+        [2, X.FAR_LEFT, 'tap'], [2.25, X.LEFT, 'tap'], [2.5, X.CENTER, 'tap'], [2.75, X.RIGHT, 'flick'],
+        [3, X.FAR_RIGHT, 'tap'], [3.25, X.RIGHT, 'tap'], [3.5, X.CENTER, 'tap'], [3.75, X.LEFT, 'flick'],
+    ],
+};
+
+MOTIFS.quarterFall = mirror(MOTIFS.quarterRise);
+MOTIFS.quarterArchMirror = mirror(MOTIFS.quarterArch);
+MOTIFS.holdRight = mirror(MOTIFS.holdLeft);
+MOTIFS.eighthFall = mirror(MOTIFS.eighthRise);
+MOTIFS.eighthResponse = mirror(MOTIFS.eighthCall);
+MOTIFS.chordAnswerMirror = mirror(MOTIFS.chordAnswer);
+MOTIFS.flickCadenceMirror = mirror(MOTIFS.flickCadence);
+MOTIFS.holdReplyMirror = mirror(MOTIFS.holdReply);
+MOTIFS.dragArcMirror = mirror(MOTIFS.dragArc);
+MOTIFS.dragBounceMirror = mirror(MOTIFS.dragBounce);
+MOTIFS.holdCounterMirror = mirror(MOTIFS.holdCounter);
+MOTIFS.dragChordCadenceMirror = mirror(MOTIFS.dragChordCadence);
+MOTIFS.syncopatedRunMirror = mirror(MOTIFS.syncopatedRun);
+MOTIFS.splitBurstMirror = mirror(MOTIFS.splitBurst);
+MOTIFS.chordDriveMirror = mirror(MOTIFS.chordDrive);
+MOTIFS.fastDragArcMirror = mirror(MOTIFS.fastDragArc);
+MOTIFS.holdSplitMirror = mirror(MOTIFS.holdSplit);
+MOTIFS.bossCellMirror = mirror(MOTIFS.bossCell);
+MOTIFS.bossChordPulseMirror = mirror(MOTIFS.bossChordPulse);
+MOTIFS.bossDragCrossMirror = mirror(MOTIFS.bossDragCross);
+MOTIFS.bossHoldMirror = mirror(MOTIFS.bossHold);
+MOTIFS.bossFlickRunMirror = mirror(MOTIFS.bossFlickRun);
+
+const SONG_ARRANGEMENTS = Object.freeze({
+    1: ['quarterRise', 'quarterFall', 'quarterCenter', 'quarterPulse', 'quarterArch', 'quarterArchMirror', 'holdLeft', 'holdRight'],
+    2: ['eighthRise', 'eighthFall', 'eighthCall', 'eighthResponse', 'chordAnswer', 'chordAnswerMirror', 'holdReply', 'holdReplyMirror'],
+    3: ['eighthCall', 'eighthResponse', 'holdCounter', 'holdCounterMirror', 'dragArc', 'dragArcMirror', 'dragChordCadence', 'dragChordCadenceMirror'],
+    4: ['syncopatedRun', 'syncopatedRunMirror', 'splitBurst', 'splitBurstMirror', 'chordDrive', 'chordDriveMirror', 'holdSplit', 'holdSplitMirror'],
+    5: ['bossCell', 'bossCellMirror', 'bossChordPulse', 'bossChordPulseMirror', 'bossDragCross', 'bossDragCrossMirror', 'bossHold', 'bossHoldMirror'],
+});
+
+function pitchForPosition(position) {
+    const normalized = Math.max(0, Math.min(1, (position - X.FAR_LEFT) / (X.FAR_RIGHT - X.FAR_LEFT)));
+    return CHART_PITCHES[Math.round(normalized * (CHART_PITCHES.length - 1))];
+}
+
+function buildStructuredChart(song) {
+    const { bpm, difficulty, clipDurationSec } = song;
+    const raw = [];
+    const beatPositions = new Map();
+    const totalBeats = Math.floor(clipDurationSec * bpm / 60);
+    const chartStartBeat = 4;
+    const totalBars = Math.max(8, Math.floor((totalBeats - chartStartBeat - 8) / 4));
+    const arrangement = SONG_ARRANGEMENTS[song.id];
+
+    const push = (beat, position, type = 'tap', duration) => {
+        const key = beat.toFixed(4);
+        const atBeat = beatPositions.get(key) || [];
+        if (atBeat.some(existing => Math.abs(existing - position) < 0.13)) {
+            throw new Error(`Overlapping authored chord at beat ${beat}`);
         }
-        beat += 2;
-    }
+        atBeat.push(position);
+        beatPositions.set(key, atBeat);
+        raw.push([
+            beat,
+            position,
+            pitchForPosition(position),
+            duration,
+            type,
+            1,
+            1,
+        ]);
+    };
 
-    // === 第五段：更密集 — 双轨同时 ===
-    for (let repeat = 0; repeat < 4; repeat++) {
-        // 两条轨道交替十六分
-        for (let i = 0; i < 8; i++) {
-            melodyRaw.push([beat + i * 0.25, i < 4 ? 0 : 1, i % 2 === 0 ? 'E4' : 'B4']);
-        }
-        beat += 2;
-        for (let i = 0; i < 8; i++) {
-            melodyRaw.push([beat + i * 0.25, i < 4 ? 2 : 3, i % 2 === 0 ? 'E5' : 'B4']);
-        }
-        beat += 2;
-    }
-
-    // === 第六段：冲刺高潮 — 极速三十二分音符 ===
-    const climaxLanes = [0, 1, 2, 3, 0, 1, 2, 3];
-    for (let repeat = 0; repeat < 4; repeat++) {
-        for (let i = 0; i < 16; i++) {
-            melodyRaw.push([beat + i * 0.125, climaxLanes[i % 4],
-                           repeat < 2 ? 'E5' : 'E6']);
-        }
-        beat += 2;
-    }
-
-    // === 第七段：终极和弦 — 全轨同时 ===
-    const finaleChord = ['E4', 'B4', 'E5', 'B5'];
-    for (let i = 0; i < 4; i++) {
-        for (let lane = 0; lane < 4; lane++) {
-            melodyRaw.push([beat + i, lane, finaleChord[lane]]);
+    for (let bar = 0; bar < totalBars; bar++) {
+        const start = chartStartBeat + bar * 4;
+        const motif = MOTIFS[arrangement[bar % arrangement.length]];
+        for (const [offset, position, type = 'tap', duration] of motif) {
+            push(start + offset, position, type, duration);
         }
     }
-    beat += 4;
 
-    // 最后一个长和弦
-    for (let lane = 0; lane < 4; lane++) {
-        melodyRaw.push([beat, lane, finaleChord[lane], 2]);
-    }
-
-    // === 贝斯：E 持续踏板 ===
-    const bassRaw = [];
-    for (let i = 0; i < totalBeats; i += 1) {
-        bassRaw.push([i, i % 4 < 2 ? 'E2' : 'B2', 0.8]);
-    }
-
-    // === 鼓：高强度双踩 ===
-    const drums = buildDrums(bpm, totalBeats, {
-        kick:  [0, 0.5, 1.5, 2, 2.5, 3.5],
-        snare: [1, 3],
-        hat:   [0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.25, 3.5, 3.75],
+    const finaleBeat = chartStartBeat + totalBars * 4;
+    const finalePositions = difficulty === 1 ? [X.CENTER] :
+        difficulty <= 3 ? [X.LEFT, X.RIGHT] : [X.FAR_LEFT, X.FAR_RIGHT];
+    finalePositions.forEach(position => {
+        push(finaleBeat, position, 'hold', 4);
     });
 
+    return buildMelody(bpm, raw)
+        .map((note, index) => ({ ...note, beat: raw[index][0] }))
+        .sort((a, b) => a.time - b.time || a.position - b.position);
+}
+
+function buildFallbackBacking(song) {
+    const totalBeats = Math.ceil(song.clipDurationSec * song.bpm / 60) + 4;
+    const roots = ['C2', 'A2', 'F2', 'G2'];
+    const bassRaw = [];
+    for (let beat = 0, index = 0; beat < totalBeats; beat += 4, index++) {
+        bassRaw.push([beat, roots[index % roots.length], 3.4]);
+    }
     return {
-        id: 5,
-        name: 'Rush E',
-        nameEn: 'Rush E',
-        bpm,
-        approachTime,
-        difficulty: 5,
-        color: '#ff2050',
-        waveform: 'square',
-        description: '最终挑战 · 极速 E 音洪流 · 你能跟上吗？',
-        melody: buildMelody(bpm, melodyRaw),
-        bass: buildBass(bpm, bassRaw),
-        drums,
+        bass: buildBass(song.bpm, bassRaw),
+        drums: buildDrums(song.bpm, totalBeats, {
+            kick: song.difficulty >= 4 ? [0, 1.5, 2, 3.5] : [0, 2],
+            snare: [1, 3],
+            hat: song.difficulty >= 2 ? [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5] : [0, 1, 2, 3],
+        }),
     };
 }
 
-/* ================================================================
- *  汇总所有关卡
- * ================================================================ */
-const LEVELS = [
-    genLevel1(),
-    genLevel2(),
-    genLevel3(),
-    genLevel4(),
-    genLevel5(),
-].map((level, i) => ({ ...level, musicFile: `music/level${i + 1}.wav` }));
+const LEVELS = SONG_PACK.map(song => {
+    const melody = buildStructuredChart(song);
+    const backing = buildFallbackBacking(song);
+    const finalNote = melody[melody.length - 1];
+    return {
+        ...song,
+        approachTime: Math.max(1.25, 2.2 - song.difficulty * 0.16),
+        melody,
+        bass: backing.bass,
+        drums: backing.drums,
+        chartDurationSec: (finalNote.endTime || finalNote.time) + 1.4,
+        clipStartSec: 0,
+    };
+});
